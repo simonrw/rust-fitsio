@@ -161,7 +161,16 @@ macro_rules! read_image_impl_vec {
                 ranges: &[&Range<usize>],
             ) -> Result<Self> {
                 match hdu.info {
-                    HduInfo::ImageInfo { .. } => {
+                    HduInfo::ImageInfo { ref shape, .. } => {
+                        if ranges.len() != shape.len() {
+                            return Err(format!(
+                                "expected {} ranges, one per image axis, got {}",
+                                shape.len(),
+                                ranges.len()
+                            )
+                            .as_str()
+                            .into());
+                        }
                         let n_ranges = ranges.len();
 
                         let mut fpixel = Vec::with_capacity(n_ranges);
@@ -251,7 +260,16 @@ macro_rules! write_image_impl {
                 data: &[Self],
             ) -> Result<()> {
                 match hdu.info {
-                    HduInfo::ImageInfo { .. } => {
+                    HduInfo::ImageInfo { ref shape, .. } => {
+                        if ranges.len() != shape.len() {
+                            return Err(format!(
+                                "expected {} ranges, one per image axis, got {}",
+                                shape.len(),
+                                ranges.len()
+                            )
+                            .as_str()
+                            .into());
+                        }
                         let n_ranges = ranges.len();
 
                         let mut fpixel = Vec::with_capacity(n_ranges);
@@ -486,6 +504,29 @@ mod tests {
             assert_eq!(chunk.len(), 10 * 5);
             assert_eq!(chunk[0], 50);
             assert_eq!(chunk[25], 80);
+        });
+    }
+
+    #[test]
+    fn test_region_needs_one_range_per_axis() {
+        with_temp_file(|filename| {
+            let mut f = FitsFile::create(filename).open().unwrap();
+            let image_description = ImageDescription {
+                data_type: ImageType::Long,
+                dimensions: &[4, 4],
+            };
+            let hdu = f
+                .create_image("foo".to_string(), &image_description)
+                .unwrap();
+
+            // CFITSIO reads one first/last pixel per image axis, so fewer
+            // ranges than axes made it read past the ends of the arrays.
+            for ranges in [&[&(0..2)][..], &[&(0..2), &(0..2), &(0..1)][..]] {
+                let data = [1i64, 2, 3, 4];
+                assert!(hdu.write_region(&mut f, ranges, &data).is_err());
+                let read: Result<Vec<i64>> = hdu.read_region(&mut f, ranges);
+                assert!(read.is_err());
+            }
         });
     }
 
