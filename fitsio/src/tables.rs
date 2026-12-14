@@ -6,7 +6,6 @@ use crate::longnam::*;
 use crate::stringutils::status_to_string;
 use crate::types::{DataType, HasFitsDataType};
 use std::ffi;
-use std::mem::size_of;
 use std::ops::Range;
 use std::ptr;
 use std::str::FromStr;
@@ -69,11 +68,10 @@ macro_rules! reads_col_impl {
                                 test_name
                             )))?;
                         let col_desc = &column_descriptions[column_number];
-                        #[allow(clippy::manual_bits)]
                         let repeat = if col_desc.data_type.typ == ColumnDataType::Bit {
-                            // take the maximum of hte value with 1 for data types smaller than 8
-                            // bites, e.g. u32
-                            (col_desc.data_type.repeat / (size_of::<$t>() * 8)).max(1)
+                            // CFITSIO reads an `rX` column as ceil(r / 8) bytes per row,
+                            // one byte per output element, whatever the output type.
+                            (col_desc.data_type.repeat + 7) / 8
                         } else {
                             col_desc.data_type.repeat
                         };
