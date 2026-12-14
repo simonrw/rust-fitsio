@@ -399,7 +399,16 @@ macro_rules! writes_col_impl {
                         let colno = hdu.get_column_no(fits_file, col_name.into())?;
                         // TODO: check that the column exists in the file
                         let mut status = 0;
-                        let n_elements = (rows.end - rows.start);
+                        let n_elements = rows
+                            .end
+                            .checked_sub(rows.start)
+                            .ok_or_else(|| Error::Message(format!("invalid row range {rows:?}")))?;
+                        if col_data.len() < n_elements {
+                            return Err(Error::Message(format!(
+                                "row range {rows:?} needs {n_elements} values, got {}",
+                                col_data.len()
+                            )));
+                        }
                         unsafe {
                             fits_write_col(
                                 fits_file.fptr.as_mut() as *mut _,
@@ -713,7 +722,10 @@ impl FromStr for ColumnDataDescription {
             repeat_str.parse::<usize>()?
         };
 
-        let data_type_char = chars[last_position];
+        let data_type_char = match chars.get(last_position) {
+            Some(c) => *c,
+            None => return Err(format!("invalid column format {s:?}: missing data type").into()),
+        };
         last_position += 1;
 
         let mut width_str = Vec::new();
@@ -746,10 +758,12 @@ impl FromStr for ColumnDataDescription {
             'U' => ColumnDataType::UnsignedShort,
             'V' => ColumnDataType::UnsignedLong,
             'W' => ColumnDataType::UnsignedLongLong,
-            _ => panic!(
-                "Have not implemented str -> ColumnDataType for {}",
-                data_type_char
-            ),
+            _ => {
+                return Err(format!(
+                    "column format {s:?}: data type {data_type_char:?} is not supported"
+                )
+                .into())
+            }
         };
 
         Ok(ColumnDataDescription {
@@ -1348,5 +1362,60 @@ mod test {
 
         let result: String = tbl_hdu.read_cell_value(&mut f, "strcol", 4).unwrap();
         assert_eq!(result, "value4".to_string());
+    }
+
+    #[test]
+    fn test_parsing_unsupported_formats_is_an_error() {
+        for s in ["C", "1M", "1PJ(2)", "1QD(3)", "", "12"] {
+            assert!(s.parse::<ColumnDataDescription>().is_err(), "{:?}", s);
+        }
+    }
+
+    #[test]
+    fn test_opening_table_with_unsupported_column_is_an_error() {
+        with_temp_file(|filename| {
+            {
+                let mut f = FitsFile::create(filename).open().unwrap();
+                let name = ffi::CString::new("X").unwrap();
+                let form = ffi::CString::new("1PJ(2)").unwrap();
+                let extname = ffi::CString::new("VLA").unwrap();
+                let mut ttype = [name.as_ptr() as *mut libc::c_char];
+                let mut tform = [form.as_ptr() as *mut libc::c_char];
+                let mut status = 0;
+                unsafe {
+                    fits_create_tbl(
+                        f.fptr.as_mut() as *mut _,
+                        2,
+                        0,
+                        1,
+                        ttype.as_mut_ptr(),
+                        tform.as_mut_ptr(),
+                        ptr::null_mut(),
+                        extname.as_ptr(),
+                        &mut status,
+                    );
+                }
+                assert_eq!(status, 0);
+            }
+            let mut f = FitsFile::open(filename).unwrap();
+            assert!(f.hdu("VLA").is_err());
+        });
+    }
+
+    #[test]
+    fn test_write_col_range_with_short_slice_is_an_error() {
+        with_temp_file(|filename| {
+            let mut f = FitsFile::create(filename).open().unwrap();
+            let table_description = vec![ColumnDescription::new("bar")
+                .with_type(ColumnDataType::Int)
+                .create()
+                .unwrap()];
+            let hdu = f.create_table("foo", &table_description).unwrap();
+            let data = vec![1i32; 3];
+            assert!(hdu
+                .write_col_range(&mut f, "bar", &data, &(0..1000))
+                .is_err());
+            assert!(hdu.write_col_range(&mut f, "bar", &data, &(0..3)).is_ok());
+        });
     }
 }
