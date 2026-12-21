@@ -730,6 +730,49 @@ impl FitsHdu {
     }
 
     /**
+    Number of rows (or, for an image, pixels) to read or write at a time
+
+    This is CFITSIO's optimal number (`fits_get_rowsize`): this many rows
+    fit into CFITSIO's internal buffers at once, so after the first column
+    of a chunk has been read with [`read_col_range`](FitsHdu::read_col_range),
+    the other columns of the same rows are read without going back to the
+    file.
+
+    ## Example
+
+    ```rust
+    # fn main() -> Result<(), Box<dyn std::error::Error>> {
+    # let filename = "../testdata/full_example.fits";
+    # let mut fptr = fitsio::FitsFile::open(filename)?;
+    let hdu = fptr.hdu("TESTEXT")?;
+    let num_rows = match hdu.info {
+        fitsio::hdu::HduInfo::TableInfo { num_rows, .. } => num_rows,
+        _ => unreachable!(),
+    };
+    let chunk_size = hdu.optimal_chunk_size(&mut fptr)?;
+    let mut total = 0.0;
+    for start in (0..num_rows).step_by(chunk_size) {
+        let rows = start..(start + chunk_size).min(num_rows);
+        let floats: Vec<f32> = hdu.read_col_range(&mut fptr, "floatcol", &rows)?;
+        let ints: Vec<i32> = hdu.read_col_range(&mut fptr, "intcol", &rows)?;
+        total += floats.iter().zip(&ints).map(|(f, i)| f * *i as f32).sum::<f32>();
+    }
+    # assert!(total > 0.0);
+    # Ok(())
+    # }
+    ```
+    */
+    pub fn optimal_chunk_size(&self, fits_file: &mut FitsFile) -> Result<usize> {
+        fits_file.make_current(self)?;
+        let mut status = 0;
+        let mut size = 0;
+        unsafe {
+            fits_get_rowsize(fits_file.fptr.as_mut() as *mut _, &mut size, &mut status);
+        }
+        check_status(status).map(|_| size as usize)
+    }
+
+    /**
     Write data to part of a column
 
     The range is exclusive of the upper value
@@ -1064,7 +1107,8 @@ hduinfo_into_impl!(i64);
 mod tests {
     use super::FitsFile;
     use crate::hdu::{FitsHdu, HduInfo};
-    use crate::testhelpers::duplicate_test_file;
+    use crate::tables::{ColumnDataType, ColumnDescription};
+    use crate::testhelpers::{duplicate_test_file, with_temp_file};
 
     #[test]
     fn test_manually_creating_a_fits_hdu() {
@@ -1130,6 +1174,30 @@ mod tests {
             }
 
             assert_eq!(counter, 2);
+        });
+    }
+
+    #[test]
+    fn test_optimal_chunk_size() {
+        with_temp_file(|filename| {
+            let mut f = FitsFile::create(filename).open().unwrap();
+            let narrow = ColumnDescription::new("A")
+                .with_type(ColumnDataType::Double)
+                .create()
+                .unwrap();
+            let wide = ColumnDescription::new("B")
+                .with_type(ColumnDataType::Double)
+                .that_repeats(1_000_000)
+                .create()
+                .unwrap();
+            let narrow_hdu = f.create_table("NARROW", &[narrow]).unwrap();
+            let wide_hdu = f.create_table("WIDE", &[wide]).unwrap();
+
+            // CFITSIO keeps 40 buffers of 2880 bytes
+            let narrow_rows = narrow_hdu.optimal_chunk_size(&mut f).unwrap();
+            assert!(narrow_rows > 1 && narrow_rows * 8 <= 40 * 2880);
+            // A row larger than the buffers is read one at a time
+            assert_eq!(wide_hdu.optimal_chunk_size(&mut f).unwrap(), 1);
         });
     }
 }
