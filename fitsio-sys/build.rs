@@ -29,6 +29,43 @@ fn generate_bindings<'p>(include_paths: impl Iterator<Item = &'p PathBuf>) {
     }
 }
 
+/// Copy the CFITSIO sources, leaving out the products of an earlier in-source
+/// build (a checkout or registry copy built by an older fitsio-sys), which
+/// make would otherwise find up to date and link.
+#[cfg(all(feature = "fitsio-src", not(feature = "src-cmake")))]
+fn copy_dir(from: &std::path::Path, to: &std::path::Path) -> std::io::Result<()> {
+    const BUILD_PRODUCTS: &[&str] = &[
+        "Makefile",
+        "config.log",
+        "config.status",
+        "configure.prev",
+        "cfitsio.pc",
+        "libtool",
+        "lib",
+        "include",
+        "autom4te.cache",
+    ];
+    std::fs::create_dir_all(to)?;
+    for entry in std::fs::read_dir(from)? {
+        let entry = entry?;
+        let name = entry.file_name();
+        let name = name.to_string_lossy();
+        let is_object = [".o", ".a", ".lo", ".la", ".so", ".dylib"]
+            .iter()
+            .any(|ext| name.ends_with(ext));
+        if is_object || BUILD_PRODUCTS.contains(&name.as_ref()) {
+            continue;
+        }
+        let target = to.join(entry.file_name());
+        if entry.file_type()?.is_dir() {
+            copy_dir(&entry.path(), &target)?;
+        } else {
+            std::fs::copy(entry.path(), target)?;
+        }
+    }
+    Ok(())
+}
+
 #[cfg(feature = "fitsio-src")]
 fn main() {
     #[cfg(not(feature = "src-cmake"))]
@@ -69,8 +106,21 @@ fn main() {
 
     let opt_flag = format!("-O{opt_level}");
 
+    // Configure and build a copy of the sources in OUT_DIR. Building in
+    // ext/cfitsio itself writes into Cargo's shared copy of this crate, and
+    // later builds with other flags, profiles or targets reuse those objects.
     #[cfg(not(feature = "src-cmake"))]
-    let dst = AutoConfig::new("ext/cfitsio")
+    let build_dir = {
+        let dir = PathBuf::from(env::var_os("OUT_DIR").unwrap()).join("cfitsio-src");
+        if dir.exists() {
+            std::fs::remove_dir_all(&dir).expect("Could not remove old cfitsio build copy");
+        }
+        copy_dir(&cfitsio_project_dir, &dir).expect("Could not copy cfitsio sources");
+        dir
+    };
+
+    #[cfg(not(feature = "src-cmake"))]
+    let dst = AutoConfig::new(&build_dir)
         .disable("curl", None)
         .enable_shared()
         .forbid("--enable-shared")
