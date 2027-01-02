@@ -60,19 +60,16 @@ and `make`, `ninja` or another CMake-compatible build tool is available:
 cargo build --features fitsio-src,src-cmake
 ```
 
-For the time being, it's best to stick to the development version from
-github. The code is tested before being pushed and is relatively
-stable. Add this to your `Cargo.toml` file:
-
-```toml
-[dependencies]
-fitsio = { git = "https://github.com/simonrw/rust-fitsio" }
-```
-
-If you want the latest release from `crates.io` then run:
+Add the latest release from `crates.io` to your project with:
 
 ```sh
 cargo add fitsio
+```
+
+If you need unreleased changes, use the development version from github:
+
+```sh
+cargo add fitsio --git https://github.com/simonrw/rust-fitsio
 ```
 
 This repository contains `fitsio-sys-bindgen` which generates the C
