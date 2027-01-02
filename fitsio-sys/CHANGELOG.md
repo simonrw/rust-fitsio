@@ -6,6 +6,19 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/) a
 
 ## Unreleased
 
+## [0.6.0](https://github.com/simonrw/rust-fitsio/compare/fitsio-sys-v0.5.7...fitsio-sys-v0.6.0) - 2027-01-02
+
+### Fixed
+
+- *(fitsio-sys)* build the bundled CFITSIO in OUT_DIR, not in the registry copy ([#483](https://github.com/simonrw/rust-fitsio/pull/483))
+- *(fitsio-sys)* use a supported bindgen Rust target ([#468](https://github.com/simonrw/rust-fitsio/pull/468))
+- *(fitsio-sys)* allow suspicious_runtime_symbol_definitions lint in generated bindings ([#463](https://github.com/simonrw/rust-fitsio/pull/463))
+- [**breaking**] bump MSRV to resolve nightly dependency failure ([#451](https://github.com/simonrw/rust-fitsio/pull/451))
+
+### Other
+
+- *(deps)* update bindgen requirement from 0.72 to 0.73 in /fitsio-sys in the cargo-packages group ([#466](https://github.com/simonrw/rust-fitsio/pull/466))
+
 ## [0.5.7](https://github.com/simonrw/rust-fitsio/compare/fitsio-sys-v0.5.6...fitsio-sys-v0.5.7) - 2025-10-22
 
 ### Added

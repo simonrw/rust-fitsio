@@ -6,6 +6,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.22.0](https://github.com/simonrw/rust-fitsio/compare/fitsio-v0.21.10...fitsio-v0.22.0) - 2027-01-02
+
+### Fixed
+
+- *(fitsio)* write f32 and f64 header keys with round-trip precision ([#479](https://github.com/simonrw/rust-fitsio/pull/479))
+- *(fitsio)* remove the defunct clippy compiler plugin attributes ([#488](https://github.com/simonrw/rust-fitsio/pull/488))
+- *(fitsio)* return errors for unsupported column types and short write_col_range slices ([#480](https://github.com/simonrw/rust-fitsio/pull/480))
+- *(fitsio)* require one range per image axis in read_region and write_region ([#481](https://github.com/simonrw/rust-fitsio/pull/481))
+- [**breaking**] bump MSRV to resolve nightly dependency failure ([#451](https://github.com/simonrw/rust-fitsio/pull/451))
+
+### Other
+
+- *(fitsio)* remove crate version numbers from the README and docs ([#489](https://github.com/simonrw/rust-fitsio/pull/489))
+
 ## [0.21.10](https://github.com/simonrw/rust-fitsio/compare/fitsio-v0.21.9...fitsio-v0.21.10) - 2026-04-20
 
 ### Other
