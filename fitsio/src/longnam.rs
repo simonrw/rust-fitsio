@@ -8,9 +8,9 @@ pub(crate) use crate::sys::{
     ffclos, ffcopy, ffcrim, ffcrtb, ffdcol, ffdhdu, ffflmd, ffflnm, ffgbcl, ffgcdw, ffgcno, ffgcvb,
     ffgcvd, ffgcve, ffgcvi, ffgcvj, ffgcvjj, ffgcvk, ffgcvl, ffgcvs, ffgcvsb, ffgcvui, ffgcvuj,
     ffgcvujj, ffgcvuk, ffgcx, ffghdn, ffghdt, ffgidm, ffgiet, ffgisz, ffgky, ffgkyd, ffgkye,
-    ffgkyj, ffgkyjj, ffgkyl, ffgkys, ffgncl, ffgnrw, ffgpv, ffgsv, fficol, ffinit, ffmahd, ffmnhd,
-    ffopen, ffpcl, ffpcls, ffpclx, ffphps, ffpky, ffpkyd, ffpkye, ffpkys, ffppr, ffpss, ffrsim,
-    ffthdu, fitsfile, LONGLONG,
+    ffgkyj, ffgkyjj, ffgkyl, ffgkys, ffgncl, ffgnrw, ffgpv, ffgrsz, ffgsv, fficol, ffinit, ffmahd,
+    ffmnhd, ffopen, ffpcl, ffpcls, ffpclx, ffphps, ffpky, ffpkyd, ffpkye, ffpkys, ffppr, ffpss,
+    ffrsim, ffthdu, fitsfile, LONGLONG,
 };
 pub use libc::{
     c_char, c_double, c_float, c_int, c_long, c_schar, c_short, c_uchar, c_uint, c_ulong,
@@ -467,6 +467,14 @@ pub(crate) unsafe fn fits_get_num_rows(
     status: *mut c_int,
 ) -> c_int {
     ffgnrw(fptr, nrows, status)
+}
+
+pub(crate) unsafe fn fits_get_rowsize(
+    fptr: *mut fitsfile,
+    nrows: *mut c_long,
+    status: *mut c_int,
+) -> c_int {
+    ffgrsz(fptr, nrows, status)
 }
 
 pub(crate) unsafe fn fits_read_img(
