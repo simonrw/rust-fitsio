@@ -60,27 +60,16 @@ and `make`, `ninja` or another CMake-compatible build tool is available:
 cargo build --features fitsio-src,src-cmake
 ```
 
-For the time being, it's best to stick to the development version from
-github. The code is tested before being pushed and is relatively
-stable. Add this to your `Cargo.toml` file:
+Add the latest release from `crates.io` to your project with:
 
-```toml,no_sync
-[dependencies]
-fitsio = { git = "https://github.com/simonrw/rust-fitsio" }
+```sh
+cargo add fitsio
 ```
 
-If you want the latest release from `crates.io` then add the following:
+If you need unreleased changes, use the development version from github:
 
-```toml
-[dependencies]
-fitsio = "*"
-```
-
-Or pin a specific version:
-
-```toml
-[dependencies]
-fitsio = "0.21.10"
+```sh
+cargo add fitsio --git https://github.com/simonrw/rust-fitsio
 ```
 
 This repository contains `fitsio-sys-bindgen` which generates the C
@@ -94,11 +83,10 @@ compile as:
 cargo build --no-default-features --features bindgen
 ```
 
-or use from your `Cargo.toml` as such:
+or add it to your project with:
 
-```toml
-[dependencies]
-fitsio = "0.21.10"
+```sh
+cargo add fitsio --features bindgen
 ```
 
 ## Documentation
