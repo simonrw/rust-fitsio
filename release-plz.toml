@@ -7,3 +7,9 @@ name = "xtask"
 semver_check = false
 publish = false
 release = false
+
+[[package]]
+name = "fitsio"
+# The published 0.21.10 does not compile with its `clippy` feature, so leave that feature out.
+# Remove this once a newer version is published.
+semver_check_features = [["array", "bindgen", "fitsio-src", "src-cmake"]]

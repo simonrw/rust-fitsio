@@ -1057,8 +1057,6 @@ let _hdu = t.hdu(hdu_num).unwrap();
 
 #![doc(html_root_url = "https://docs.rs/fitsio/0.21.10")]
 #![deny(missing_docs)]
-#![cfg_attr(feature = "clippy", feature(plugin))]
-#![cfg_attr(feature = "clippy", plugin(clippy))]
 #![allow(clippy::uninlined_format_args)]
 
 pub use fitsio_sys as sys;
