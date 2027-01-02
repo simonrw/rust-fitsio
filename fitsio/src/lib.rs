@@ -1055,7 +1055,6 @@ let _hdu = t.hdu(hdu_num).unwrap();
 [threadsafe-fits-file]: threadsafe_fitsfile/struct.ThreadsafeFitsFile.html
 */
 
-#![doc(html_root_url = "https://docs.rs/fitsio/0.21.10")]
 #![deny(missing_docs)]
 #![allow(clippy::uninlined_format_args)]
 

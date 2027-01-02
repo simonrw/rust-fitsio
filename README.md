@@ -64,23 +64,15 @@ For the time being, it's best to stick to the development version from
 github. The code is tested before being pushed and is relatively
 stable. Add this to your `Cargo.toml` file:
 
-```toml,no_sync
+```toml
 [dependencies]
 fitsio = { git = "https://github.com/simonrw/rust-fitsio" }
 ```
 
-If you want the latest release from `crates.io` then add the following:
+If you want the latest release from `crates.io` then run:
 
-```toml
-[dependencies]
-fitsio = "*"
-```
-
-Or pin a specific version:
-
-```toml
-[dependencies]
-fitsio = "0.21.10"
+```sh
+cargo add fitsio
 ```
 
 This repository contains `fitsio-sys-bindgen` which generates the C
@@ -94,11 +86,10 @@ compile as:
 cargo build --no-default-features --features bindgen
 ```
 
-or use from your `Cargo.toml` as such:
+or add it to your project with:
 
-```toml
-[dependencies]
-fitsio = "0.21.10"
+```sh
+cargo add fitsio --features bindgen
 ```
 
 ## Documentation
